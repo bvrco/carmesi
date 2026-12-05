@@ -1,0 +1,55 @@
+name: Compilar VST3 (Windows)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar
+        run: cmake -S . -B build -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Probar el motor de audio
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | Where-Object { $_.Parent.Name -eq 'VST3' } |
+            ForEach-Object { Copy-Item $_.FullName dist -Recurse }
+          Copy-Item INSTALAR.txt dist
+          Compress-Archive dist/* Carmesi-VST3-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Carmesi-VST3-Windows
+          path: dist/
+          if-no-files-found: error
+
+      - name: Validar los plugins con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | Where-Object { $_.Parent.Name -eq 'VST3' } | ForEach-Object {
+            $p = Start-Process pluginval/pluginval.exe -ArgumentList "--strictness-level 5 --skip-gui-tests --validate `"$($_.FullName)`"" -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0) { throw "pluginval falló en $($_.Name)" }
+          }
+
+      - name: Publicar release (solo con etiquetas v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" Carmesi-VST3-Windows.zip --generate-notes

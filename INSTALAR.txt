@@ -1,0 +1,6 @@
+Carmesi - instalacion en Windows (64 bits)
+
+1. Copia las carpetas *.vst3 en:  C:\Program Files\Common Files\VST3\
+2. Abre tu DAW y vuelve a escanear los plugins.
+
+Presets de usuario: %APPDATA%\Carmesi\Presets
