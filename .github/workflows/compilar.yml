@@ -1,0 +1,46 @@
+name: Compilar VST3 (Windows)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ordenar archivos
+        shell: bash
+        run: |
+          mkdir -p Source/dsp tests
+          for f in PluginEditor.cpp PluginEditor.h PluginProcessor.cpp PluginProcessor.h Presets.h; do
+            if [ -f "$f" ]; then mv "$f" Source/; fi
+          done
+          for f in Chain.h Common.h Dynamics.h Effects.h Params.h Tone.h Voice.h; do
+            if [ -f "$f" ]; then mv "$f" Source/dsp/; fi
+          done
+          if [ -f dsp_tests.cpp ]; then mv dsp_tests.cpp tests/; fi
+
+      - name: Configurar
+        run: cmake -S . -B build -A x64
+
+      - name: Compilar
+        run: cmake --build build --config Release --parallel
+
+      - name: Probar el motor de audio
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem build -Recurse -Directory -Filter *.vst3 | Where-Object { $_.Parent.Name -eq 'VST3' } |
+            ForEach-Object { Copy-Item $_.FullName dist -Recurse }
+          Copy-Item INSTALAR.txt dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Carmesi-VST3-Windows
+          path: dist/
+          if-no-files-found: error
