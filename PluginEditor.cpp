@@ -481,6 +481,9 @@ void CarmesiView::paint(juce::Graphics& g) {
     g.setColour(ui::text); g.setFont(font(25.0f, true)); g.drawText(u8s("CARMES\xc3\x8d"), 58, 12, 190, 28, juce::Justification::centredLeft);
     juce::String variant = juce::String::fromUTF8(JucePlugin_Name).fromFirstOccurrenceOf(" ", false, false).toUpperCase();
     g.setColour(ui::muted); g.setFont(font(11.0f, true)); g.drawText(variant.isEmpty() ? "CADENA VOCAL COMPLETA" : variant + "  /  SUITE VOCAL", 59, 40, 200, 14, juce::Justification::centredLeft);
+    // Marca del autor, entre GUARDAR y BAJA LATENCIA.
+    g.setColour(ui::redHot); g.setFont(font(16.0f, true));
+    g.drawText("bvrco.flp", 818, 17, getWidth() - 818 - 252, 32, juce::Justification::centred);
     for (auto x : { 12, getWidth() - 100 }) {
         auto r = juce::Rectangle<float>((float) x, 148, 88, (float) getHeight() - 180);
         g.setColour(ui::panel); g.fillRoundedRectangle(r, 8);
