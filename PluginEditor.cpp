@@ -360,9 +360,10 @@ public:
             addAndMakeVisible(recipes); recipes.setButtonText("RECETAS");
             recipes.setToggleState(true, juce::dontSendNotification);
             recipes.onClick = [this] {
+                juce::Component::SafePointer<ModulePage> self(this);
                 juce::PopupMenu m; for (int i = 0; i < (int) std::size(fxRecipes); ++i) m.addItem(i + 1, u8s(fxRecipes[i].name));
                 m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(recipes).withParentComponent(getParentComponent()),
-                    [safe = juce::Component::SafePointer<ModulePage>(this)](int r) { if (safe != nullptr && r > 0) safe->proc.applyRecipe(r - 1); });
+                    [self](int r) { if (self.getComponent() != nullptr && r > 0) self.getComponent()->proc.applyRecipe(r - 1); });
             };
         }
     }
